@@ -1,0 +1,51 @@
+# Changelog
+
+**English** | [简体中文](CHANGELOG.zh-CN.md)
+
+All notable changes to this project are documented in this file. The
+format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic
+Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-05
+
+First release.
+
+### Added
+
+- `link-cleaner <url>` command that prints the cleaned URL, plus a
+  stdin mode that cleans one URL per line. Non-URL lines pass through
+  unchanged with a warning on stderr; the tool never crashes on
+  malformed input.
+- Global tracker removal: the `utm_*` family, ad click ids
+  (`fbclid`, `gclid`, `dclid`, `msclkid`, `yclid`, `twclid`,
+  `li_fat_id`), Instagram share ids, and Mailchimp / HubSpot email
+  click ids. Matching is case-insensitive.
+- Per-domain rules for Taobao, Tmall, JD, Amazon (all locales —
+  including the affiliate `ref` / `tag` parameters, which are removed
+  *only* there), YouTube, Bilibili, Xiaohongshu, Weibo, X/Twitter and
+  Douyin. Parameters that address content (`?p=` on Bilibili, `t` and
+  `list` on YouTube, `sec_uid` on Douyin profile links) are kept.
+- One-level unwrapping of redirect wrappers whose destination sits in
+  a query parameter: Facebook and Instagram link shims, Google `/url`,
+  Zhihu `/`, YouTube `/redirect`, Steam link filter. The target must
+  be an http(s) URL, and it is cleaned after unwrapping.
+- `--explain` flag reporting each removed parameter and the rule that
+  caught it, on stderr.
+- Byte-for-byte preservation of everything else: parameter order,
+  encoding, duplicate keys and fragments are never rewritten.
+- `mp.weixin.qq.com` is deliberately left untouched — its query
+  string is the article's address, not tracking.
+- The rule set lives in `rules.py` as commented data, separate from
+  the cleaning logic.
+- Text-layer cleaning for input the way people actually paste it:
+  links inside chat messages are cleaned in place (prose is never
+  altered), trailing sentence punctuation (including 。 and ）) is
+  recognised and handed back, full-width links are understood, and
+  bare domains without a scheme are cleaned in place. Warnings are
+  plain-language and bilingual; no input produces a traceback.
+- Test suite (71 tests) covering each tracker family, per-domain
+  rules, unwrapping, preservation, malformed and hostile input,
+  randomised fuzzing, idempotence and the CLI.
+- Bilingual documentation (English / 简体中文) and CI on Python
+  3.11 / 3.12.
