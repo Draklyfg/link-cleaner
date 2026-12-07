@@ -33,15 +33,24 @@ class Result:
     is_url: bool = True                   # False for non-URL input
 
 
-def _host_labels(host: str) -> list[str]:
-    return host.lower().split(".")
+def _match_host(hostname: str | None) -> str:
+    """Normalise a hostname for *matching* only (never for output).
+
+    A fully-qualified hostname may carry a trailing dot
+    (``www.bilibili.com.``); without normalising, such hosts would
+    silently escape every domain rule — including the hands-off list
+    that protects WeChat article URLs. The URL itself is always
+    rebuilt from the original string, dot and all.
+    """
+    return (hostname or "").lower().rstrip(".")
 
 
 def _domain_rules(host: str) -> tuple[set[str], str | None]:
     """Return (extra parameter names, site label) for a host."""
-    host = host.lower()
-    if "amazon" in _host_labels(host):
-        return rules.AMAZON_PARAMS, "amazon"
+    host = _match_host(host)
+    for domain in rules.AMAZON_DOMAINS:
+        if host == domain or host.endswith("." + domain):
+            return rules.AMAZON_PARAMS, "amazon"
     for domain, params in rules.DOMAIN_PARAMS.items():
         if host == domain or host.endswith("." + domain):
             return params, domain
@@ -63,7 +72,7 @@ def _match(name: str, domain_params: set[str], site: str | None) -> str | None:
 
 def _unwrap(parts) -> str | None:
     """If this URL is a known redirect wrapper, return its target."""
-    key = (parts.hostname or "", parts.path or "/")
+    key = (_match_host(parts.hostname), parts.path or "/")
     param = rules.WRAPPERS.get(key)
     if param is None:
         return None
@@ -89,7 +98,7 @@ def clean(raw: str) -> Result:
     if not parts.hostname:
         return Result(url=raw, is_url=False)
 
-    if parts.hostname in rules.HANDS_OFF_HOSTS:
+    if _match_host(parts.hostname) in rules.HANDS_OFF_HOSTS:
         # The query string *is* the address on these hosts (see rules.py).
         return Result(url=text)
 
@@ -102,6 +111,10 @@ def clean(raw: str) -> Result:
         except ValueError:
             return Result(url=text)
         text = target
+        if _match_host(parts.hostname) in rules.HANDS_OFF_HOSTS:
+            # The wrapper pointed at a hands-off host: the unwrapped
+            # address gets the same protection as a direct link to it.
+            return Result(url=text, unwrapped_from=unwrapped_from)
 
     domain_params, site = _domain_rules(parts.hostname or "")
 
