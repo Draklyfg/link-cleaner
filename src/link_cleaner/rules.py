@@ -120,8 +120,19 @@ DOMAIN_PARAMS = {
 
 #: ``ref`` and friends are affiliate tags on Amazon in every locale,
 #: but content parameters on other sites, so Amazon gets its own rule
-#: keyed on any host containing an ``amazon`` label (amazon.com,
-#: amazon.co.jp, www.amazon.de, ...). ``tag`` is the affiliate's id.
+#: keyed on Amazon's real storefront domains (and their subdomains).
+#: Matching by domain suffix — never by "the host mentions amazon" —
+#: keeps lookalike hosts such as ``amazon.com.evil.example`` or
+#: ``www.amazon.evil.example`` from being treated as Amazon: on those,
+#: ``ref`` may be a genuine content parameter and must stay.
+AMAZON_DOMAINS = {
+    "amazon.com", "amazon.ca", "amazon.com.mx", "amazon.com.br",
+    "amazon.co.uk", "amazon.de", "amazon.fr", "amazon.it",
+    "amazon.es", "amazon.nl", "amazon.pl", "amazon.se", "amazon.ie",
+    "amazon.com.be", "amazon.cn", "amazon.co.jp", "amazon.in",
+    "amazon.sg", "amazon.com.au", "amazon.ae", "amazon.sa",
+    "amazon.com.tr", "amazon.co.za", "amazon.eg",
+}
 AMAZON_PARAMS = {"ref", "ref_", "tag", "linkcode", "camp", "creative",
                  "creativeasin", "ascsubtag", "psc", "smid"}
 
