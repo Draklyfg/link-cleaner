@@ -7,6 +7,26 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-07
+
+### Fixed
+
+- Amazon rules now match only Amazon's real storefront domains (and
+  their subdomains). Lookalike hosts such as
+  `amazon.com.evil.example` or `www.amazon.evil.example` previously
+  had `ref` / `tag` stripped as if they were Amazon; on those hosts
+  the parameters are content and now stay.
+- Fully-qualified hostnames with a trailing dot (`www.bilibili.com.`,
+  `mp.weixin.qq.com.`) now match the same rules as the bare host.
+  Before, the dot silently disabled per-domain rules — and, worse,
+  disabled the hands-off protection for WeChat article URLs, whose
+  query string is the article's address. Redirect wrappers on
+  trailing-dot hosts unwrap again too. The URL text itself is still
+  preserved byte-for-byte, dot included.
+- The hands-off protection now also applies after unwrapping: a
+  redirect wrapper pointing at a WeChat article yields the article
+  URL untouched, exactly like a direct link to it.
+
 ## [0.1.0] - 2026-12-05
 
 First release.
