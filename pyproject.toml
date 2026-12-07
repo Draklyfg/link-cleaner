@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "link-cleaner"
-version = "0.1.0"
+version = "0.1.1"
 description = "Strip tracking parameters from URLs and unwrap redirect wrappers, offline. Share clean links."
 readme = "README.md"
 requires-python = ">=3.11"
