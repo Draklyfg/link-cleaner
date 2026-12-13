@@ -50,7 +50,15 @@ local function save()
         f:write(string.format("%s %d %d\n", day, s.chars, s.commits))
     end
     f:close()
-    os.rename(TMP_FILE, STATS_FILE)
+    if not os.rename(TMP_FILE, STATS_FILE) then
+        -- Some Android external-storage layers refuse rename-over-existing
+        -- and the return value was unchecked: counts would silently stop
+        -- updating after the first save. Fall back to remove + rename;
+        -- if that also fails, the tmp file remains and the next save
+        -- retries against a now-missing destination.
+        os.remove(STATS_FILE)
+        os.rename(TMP_FILE, STATS_FILE)
+    end
 end
 
 -- Converter: called on every commit through fcitx core.
