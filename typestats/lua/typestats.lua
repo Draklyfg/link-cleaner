@@ -2,63 +2,73 @@
 -- 安装：把本文件放到
 --   /sdcard/Android/data/org.fcitx.fcitx5.android/files/data/lua/imeapi/extensions/
 -- 然后重载小企鹅配置（工具栏三点 -> 重载配置，或划掉后台重开）。
--- 统计文件：同目录上一级的 typestats.txt（每行 "日期 字数"）。
--- 查看：快速短语模式输入 tj 即可看到今日/累计字数（候选形式，不上屏也行）。
+-- 统计文件：files/data/typestats.txt（每行 "日期 字数 上屏次数"）。
+-- 查看：长按逗号键右划进快速短语模式，输入 tj。
 
 local STATS_FILE = "/sdcard/Android/data/org.fcitx.fcitx5.android/files/data/typestats.txt"
-
-local pending = 0
-local pending_day = nil
+local TMP_FILE = STATS_FILE .. ".tmp"
 
 local function today()
     return os.date("%Y-%m-%d")
 end
 
-local function load_stats()
-    local stats = {}
+-- Count UTF-8 characters; tolerant of invalid sequences
+-- (utf8.len returns nil on invalid input, byte count would overcount).
+local function char_count(str)
+    local n = utf8.len(str)
+    if n then return n end
+    local _, count = str:gsub("[^\128-\193]", "")
+    return count
+end
+
+-- In-memory stats, loaded once: stats[day] = {chars=, commits=}
+local stats = {}
+do
     local f = io.open(STATS_FILE, "r")
     if f then
         for line in f:lines() do
-            local day, count = line:match("^(%d%d%d%d%-%d%d%-%d%d)%s+(%d+)$")
-            if day then stats[day] = tonumber(count) end
+            local day, chars, commits =
+                line:match("^(%d%d%d%d%-%d%d%-%d%d)%s+(%d+)%s*(%d*)$")
+            if day then
+                stats[day] = { chars = tonumber(chars),
+                               commits = tonumber(commits) or 0 }
+            end
         end
         f:close()
     end
-    return stats
 end
 
-local function flush()
-    if pending == 0 then return end
-    local stats = load_stats()
-    stats[pending_day] = (stats[pending_day] or 0) + pending
+-- Atomic write (tmp + rename) so a killed IME process can't corrupt the file.
+local function save()
     local days = {}
     for day in pairs(stats) do table.insert(days, day) end
     table.sort(days)
-    local f = io.open(STATS_FILE, "w")
-    if f then
-        for _, day in ipairs(days) do
-            f:write(string.format("%s %d\n", day, stats[day]))
-        end
-        f:close()
-        pending = 0
+    local f = io.open(TMP_FILE, "w")
+    if not f then return end
+    for _, day in ipairs(days) do
+        local s = stats[day]
+        f:write(string.format("%s %d %d\n", day, s.chars, s.commits))
     end
+    f:close()
+    os.rename(TMP_FILE, STATS_FILE)
 end
 
 -- Converter: called on every commit through fcitx core.
--- Count characters, return text unchanged.
+-- Count characters, return text unchanged. Saves on every commit:
+-- the file is tiny, and batching would lose counts when Android
+-- kills the IME process.
 function typestats_count(str)
     -- Don't count the tj stats candidate itself if it gets committed.
     if str:find("字 · 累计", 1, true) then return str end
-    local n = utf8.len(str) or #str
     local day = today()
-    if pending_day ~= day then
-        flush()
-        pending_day = day
+    local s = stats[day]
+    if not s then
+        s = { chars = 0, commits = 0 }
+        stats[day] = s
     end
-    pending = pending + n
-    -- Flush on every commit: the stats file is tiny, and batching would
-    -- lose up to 19 chars whenever Android kills the IME process.
-    flush()
+    s.chars = s.chars + char_count(str)
+    s.commits = s.commits + 1
+    save()
     return str
 end
 
@@ -66,12 +76,17 @@ ime.register_converter("typestats_count", "打字字数统计")
 
 -- QuickPhrase command: type "tj" to see stats as a candidate.
 function typestats_show(input)
-    flush()
-    local stats = load_stats()
-    local total = 0
-    for _, count in pairs(stats) do total = total + count end
-    local t = stats[today()] or 0
-    return { string.format("今日 %d 字 · 累计 %d 字", t, total) }
+    local total, week = 0, 0
+    local now = os.time()
+    for day, s in pairs(stats) do
+        total = total + s.chars
+        local y, m, d = day:match("^(%d+)-(%d+)-(%d+)$")
+        local t = os.time({ year = y, month = m, day = d, hour = 12 })
+        if now - t < 7 * 86400 then week = week + s.chars end
+    end
+    local t = stats[today()]
+    return { string.format("今日 %d 字 · 近7天 %d 字 · 累计 %d 字",
+                           t and t.chars or 0, week, total) }
 end
 
 ime.register_command("tj", "typestats_show", "打字字数统计", "none", "")
