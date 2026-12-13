@@ -31,7 +31,6 @@ local function flush()
     if pending == 0 then return end
     local stats = load_stats()
     stats[pending_day] = (stats[pending_day] or 0) + pending
-    pending = 0
     local days = {}
     for day in pairs(stats) do table.insert(days, day) end
     table.sort(days)
@@ -41,12 +40,15 @@ local function flush()
             f:write(string.format("%s %d\n", day, stats[day]))
         end
         f:close()
+        pending = 0
     end
 end
 
 -- Converter: called on every commit through fcitx core.
 -- Count characters, return text unchanged.
 function typestats_count(str)
+    -- Don't count the tj stats candidate itself if it gets committed.
+    if str:find("字 · 累计", 1, true) then return str end
     local n = utf8.len(str) or #str
     local day = today()
     if pending_day ~= day then
@@ -54,7 +56,9 @@ function typestats_count(str)
         pending_day = day
     end
     pending = pending + n
-    if pending >= 20 then flush() end
+    -- Flush on every commit: the stats file is tiny, and batching would
+    -- lose up to 19 chars whenever Android kills the IME process.
+    flush()
     return str
 end
 
