@@ -6,6 +6,26 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.2] - 2026-12-14
+
+### 变更
+
+- 小红书规则与 Lua 版对齐：`xiaohongshu.com` / `xhslink.com` 上
+  不再删 `xsec_token` 和 `xsec_source`。它们相当于打开笔记的
+  通行证，删掉之后链接可能直接打不开；`share_id`、`apptime`、
+  `app_platform`、`author_share` 照常砍。
+- X / Twitter 规则在 `s`、`t` 之外新增 `a` 和 `cn`，只在
+  `x.com` / `twitter.com` 上删——名字太通用，别的站点（包括
+  仿冒域名）一律不动。
+- TypeStats 快速短语（`tj`）现在只显示今日与累计字数，去掉
+  近 7 天一项。
+
+### 新增
+
+- `lua/linkclean.lua`：小企鹅输入法（Fcitx5 for Android）Lua
+  扩展版链接净化——上屏即清理、分享文案只留链接、短链原样
+  保留、小红书 `xsec_*` 通行证保留。安装方式见 README。
+
 ## [0.1.1] - 2026-12-07
 
 ### 修复
