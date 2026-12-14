@@ -67,9 +67,12 @@ https://www.theguardian.com/world/2026/jan/05/some-story?page=all
 ## 5. 没有 https:// 也行
 
 ```console
-$ link-cleaner "www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4?xsec_token=ABcd1234xyz%3D&xsec_source=pc_share"
-www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4
+$ link-cleaner "www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4?xsec_token=ABcd1234xyz%3D&xsec_source=pc_share&share_id=deadbeef&apptime=1700000000"
+www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4?xsec_token=ABcd1234xyz%3D&xsec_source=pc_share
 ```
 
 粘贴时丢了 `https://` 的链接会原地清理，再按原来的样子交
-回来——工具不会自作主张把它改写成另一种形式。
+回来——工具不会自作主张把它改写成另一种形式。注意
+`xsec_token` / `xsec_source` 这一对留下来了：在小红书上它们是
+打开笔记的通行证，所以只砍 `share_id`、`apptime` 这类分享事件
+参数。
