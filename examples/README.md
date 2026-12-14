@@ -70,10 +70,12 @@ normal clean.
 ## 5. No scheme? Still fine
 
 ```console
-$ link-cleaner "www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4?xsec_token=ABcd1234xyz%3D&xsec_source=pc_share"
-www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4
+$ link-cleaner "www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4?xsec_token=ABcd1234xyz%3D&xsec_source=pc_share&share_id=deadbeef&apptime=1700000000"
+www.xiaohongshu.com/explore/65f2a1b2000000001a02c3d4?xsec_token=ABcd1234xyz%3D&xsec_source=pc_share
 ```
 
 A link pasted without its `https://` is cleaned in place and handed
 back in the same shape — the tool does not silently rewrite it into a
-different form.
+different form. Note the `xsec_token` / `xsec_source` pair survives:
+on Xiaohongshu those are the pass that lets the note open, so only
+the share-event parameters (`share_id`, `apptime`) are cut.
