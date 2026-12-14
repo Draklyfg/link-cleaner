@@ -115,10 +115,24 @@ def test_bilibili_share_params_removed_page_kept():
     assert r.url == "https://www.bilibili.com/video/BV1xx?p=3"
 
 
-def test_xiaohongshu_token_removed():
+def test_xiaohongshu_xsec_kept_share_params_removed():
+    # xsec_token / xsec_source are an access pass for the note:
+    # without them the link can fail to open, so they stay. The
+    # share-event parameters around them still go.
     r = clean("https://www.xiaohongshu.com/explore/abc123?xsec_token=XYZ"
-              "&xsec_source=pc_share&apptime=1700000000")
-    assert r.url == "https://www.xiaohongshu.com/explore/abc123"
+              "&xsec_source=pc_share&share_id=deadbeef&apptime=1700000000"
+              "&app_platform=ios&author_share=1")
+    assert r.url == ("https://www.xiaohongshu.com/explore/abc123"
+                     "?xsec_token=XYZ&xsec_source=pc_share")
+    assert [x.name for x in r.removed] == [
+        "share_id", "apptime", "app_platform", "author_share"]
+
+
+def test_xhslink_xsec_kept_share_params_removed():
+    r = clean("https://xhslink.com/a/AbCdEf?xsec_token=XYZ"
+              "&xsec_source=app_share&share_id=deadbeef&apptime=1700000000")
+    assert r.url == ("https://xhslink.com/a/AbCdEf"
+                     "?xsec_token=XYZ&xsec_source=app_share")
 
 
 def test_weibo_and_x_share_params():
@@ -126,6 +140,30 @@ def test_weibo_and_x_share_params():
     assert r.url == "https://weibo.com/123456/AbCdE"
     r2 = clean("https://x.com/someone/status/123?s=20&t=abcdef")
     assert r2.url == "https://x.com/someone/status/123"
+
+
+def test_x_a_and_cn_removed():
+    # a / cn ride along on X share links next to s / t.
+    r = clean("https://x.com/someone/status/123?s=20&t=abcdef&a=1&cn=2")
+    assert r.url == "https://x.com/someone/status/123"
+    r2 = clean("https://twitter.com/someone/status/123?s=20&t=abcdef&a=1&cn=2")
+    assert r2.url == "https://twitter.com/someone/status/123"
+    r3 = clean("https://mobile.twitter.com/someone/status/123?a=1&cn=2")
+    assert r3.url == "https://mobile.twitter.com/someone/status/123"
+
+
+def test_a_and_cn_kept_off_x():
+    # a / cn are ordinary parameter names everywhere else.
+    url = "https://example.com/page?a=1&cn=2"
+    assert clean(url).url == url
+
+
+@pytest.mark.parametrize("host", ["notx.com", "x.com.evil.example",
+                                  "nottwitter.com",
+                                  "twitter.com.evil.example"])
+def test_a_and_cn_kept_on_lookalike_hosts(host):
+    url = f"https://{host}/someone/status/123?s=20&t=abcdef&a=1&cn=2"
+    assert clean(url).url == url
 
 
 def test_douyin_sharer_removed_sec_uid_kept():
