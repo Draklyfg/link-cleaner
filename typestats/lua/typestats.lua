@@ -84,17 +84,13 @@ ime.register_converter("typestats_count", "打字字数统计")
 
 -- QuickPhrase command: type "tj" to see stats as a candidate.
 function typestats_show(input)
-    local total, week = 0, 0
-    local now = os.time()
+    local total = 0
     for day, s in pairs(stats) do
         total = total + s.chars
-        local y, m, d = day:match("^(%d+)-(%d+)-(%d+)$")
-        local t = os.time({ year = y, month = m, day = d, hour = 12 })
-        if now - t < 7 * 86400 then week = week + s.chars end
     end
     local t = stats[today()]
-    return { string.format("今日 %d 字 · 近7天 %d 字 · 累计 %d 字",
-                           t and t.chars or 0, week, total) }
+    return { string.format("今日 %d 字 · 累计 %d 字",
+                           t and t.chars or 0, total) }
 end
 
 ime.register_command("tj", "typestats_show", "打字字数统计", "none", "")
