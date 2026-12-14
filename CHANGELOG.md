@@ -7,6 +7,29 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-14
+
+### Changed
+
+- Xiaohongshu rules aligned with the Lua edition: `xsec_token` and
+  `xsec_source` are no longer removed on `xiaohongshu.com` /
+  `xhslink.com`. They act as an access pass for the note, and a link
+  stripped of them can fail to open; `share_id`, `apptime`,
+  `app_platform` and `author_share` are still cut.
+- X / Twitter rules now also remove `a` and `cn` next to `s` and
+  `t`, on `x.com` / `twitter.com` only — the names are too generic
+  to touch on any other site, lookalike hosts included.
+- TypeStats quick-phrase output (`tj`) now shows today's and the
+  all-time total only; the last-7-days figure is gone.
+
+### Added
+
+- `lua/linkclean.lua`: link cleaning as a Fcitx5 for Android Lua
+  extension — links are cleaned as they are committed, share blurbs
+  are reduced to the link itself, short links pass through
+  unchanged, and Xiaohongshu's `xsec_*` pass is kept. See the README
+  for installation.
+
 ## [0.1.1] - 2026-12-07
 
 ### Fixed
