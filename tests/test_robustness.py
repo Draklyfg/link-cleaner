@@ -15,7 +15,10 @@ CORPUS = [
     "https://www.amazon.co.jp/dp/B0ABC123?ref=cm_sw_r&tag=x-22&language=en",
     "https://item.taobao.com/item.htm?id=123&spm=a1z10&scm=1007",
     "https://www.bilibili.com/video/BV1xx?p=3&spm_id_from=333&vd_source=zz",
-    "https://www.xiaohongshu.com/explore/abc?xsec_token=T&xsec_source=pc",
+    # xsec_* is an access pass and stays; share_id / apptime go.
+    "https://www.xiaohongshu.com/explore/abc?xsec_token=T&xsec_source=pc"
+    "&share_id=zz&apptime=1700000000",
+    "https://x.com/someone/status/123?s=20&t=abc&a=1&cn=2",
     "https://youtu.be/abc123?si=ZZZ&t=83",
     "https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2F%3Futm_source%3Dfb",
     "https://www.google.com/url?q=https%3A%2F%2Fexample.org%2Fdoc&sa=U",
@@ -43,8 +46,12 @@ def test_idempotent_through_text_layer():
 # ---------------------------------------------------------------------------
 
 _TRACKERS = ["utm_source", "utm_medium", "fbclid", "gclid", "spm",
-             "xsec_token", "vd_source", "si", "ref", "tag"]
-_LEGIT = ["id", "page", "q", "v", "t", "list", "lang", "color", "p"]
+             "share_id", "vd_source", "si", "ref", "tag"]
+# xsec_token is an access pass on Xiaohongshu and an unknown name
+# elsewhere; a / cn are only tracking on x.com / twitter.com, which
+# are not fuzz hosts. All three must survive here.
+_LEGIT = ["id", "page", "q", "v", "t", "list", "lang", "color", "p",
+          "xsec_token", "xsec_source", "a", "cn"]
 _HOSTS = ["example.com", "www.amazon.com", "www.bilibili.com",
           "item.taobao.com", "youtu.be", "www.xiaohongshu.com",
           "mp.weixin.qq.com", "sub.domain.example.org"]
