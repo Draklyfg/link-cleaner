@@ -89,22 +89,24 @@ DOMAIN_PARAMS = {
         "share_source", "share_medium", "share_plat",
         "share_session_id", "share_tag",
     },
-    # Xiaohongshu: xsec_token is a per-share access token that also
-    # identifies the sharer; apptime / share_id describe the share.
+    # Xiaohongshu: apptime / share_id and friends describe the share
+    # event and go. xsec_token / xsec_source deliberately stay: they
+    # act as an access pass for the note, and a link stripped of them
+    # can fail to open at all — a working link beats a shorter one.
     "xiaohongshu.com": {
-        "xsec_token", "xsec_source", "share_id", "apptime",
-        "app_platform", "author_share",
+        "share_id", "apptime", "app_platform", "author_share",
     },
     "xhslink.com": {
-        "xsec_token", "xsec_source", "share_id", "apptime",
-        "app_platform", "author_share",
+        "share_id", "apptime", "app_platform", "author_share",
     },
     # Weibo in-app shares.
     "weibo.com": {"luicode", "wm", "fromlog"},
     "weibo.cn": {"luicode", "wm", "fromlog"},
-    # X / Twitter share sheet: s and t are share attribution.
-    "twitter.com": {"s", "t"},
-    "x.com": {"s", "t"},
+    # X / Twitter share sheet: s, t, a and cn are share attribution.
+    # The names are far too generic to touch anywhere else, so they
+    # are stripped on these two domains only.
+    "twitter.com": {"s", "t", "a", "cn"},
+    "x.com": {"s", "t", "a", "cn"},
     # Douyin share links: u_code identifies the sharer, did/iid the
     # device and install. sec_uid is *not* listed: on profile links it
     # is the address of the profile itself.
