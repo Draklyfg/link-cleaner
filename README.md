@@ -13,7 +13,7 @@ usually drags a long tail behind it:
 https://item.taobao.com/item.htm?id=654321&spm=a1z0d.6639537.1997196601.3&scm=1007.40986.123456.0&utm_source=weixin
 ```
 
-That tail — `spm`, `utm_*`, `fbclid`, `xsec_token` and friends — is not
+That tail — `spm`, `utm_*`, `fbclid`, `vd_source` and friends — is not
 part of the address. It records where the link was shared from, which
 ad or post it came through, and often *who* shared it. Forward the link
 and you forward all of that. `link-cleaner` cuts the tail off:
@@ -117,8 +117,13 @@ mean something elsewhere:
   `t` and `list` stay)
 - Bilibili: `spm_id_from`, `vd_source`, the `share_*` family
   (`?p=` for multi-part videos stays)
-- Xiaohongshu: `xsec_token`, `xsec_source`, `share_id`, ...
-- Weibo, X/Twitter (`s`, `t`), Douyin (`u_code`, device ids;
+- Xiaohongshu: `share_id`, `apptime`, `app_platform`,
+  `author_share`. `xsec_token` and `xsec_source` deliberately stay:
+  they act as an access pass for the note, and a link stripped of
+  them can fail to open at all.
+- Weibo, X/Twitter (`s`, `t`, `a`, `cn` — stripped on `x.com` /
+  `twitter.com` only; names that generic mean something elsewhere),
+  Douyin (`u_code`, device ids;
   `sec_uid` stays — on a profile link it *is* the address)
 
 **Redirect wrappers** are unwrapped one level when the real address
@@ -148,6 +153,37 @@ filter. The unwrapped address is then cleaned like any other link.
   for your browser.
 - **One level of unwrapping.** A wrapper wrapped in a wrapper gets
   unwrapped once, so behaviour stays predictable.
+
+## Lua edition for Fcitx5 on Android
+
+If you type with Fcitx5 (小企鹅输入法) on Android, the same idea can
+run inside the keyboard, so links are cleaned at the moment you send
+them instead of after the fact. Two small Lua extensions live in this
+repository:
+
+- **`lua/linkclean.lua`** — link cleaning as a converter. Whenever
+  committed text contains a link, its tracking parameters are cut
+  before the text lands. A whole share blurb (the "复制打开抖音……"
+  kind) is reduced to just the link inside it. Short links
+  (`b23.tv`, `v.douyin.com`, `m.tb.cn`, `xhslink.com`) carry their
+  source information in the short code itself, which cannot be cut
+  locally, so they pass through unchanged; and Xiaohongshu's
+  `xsec_token` / `xsec_source` are kept, same as in the Python
+  rules — they are the pass that lets the note open.
+- **`typestats/lua/typestats.lua`** — a typing counter. It counts
+  the characters you commit and shows today's and the all-time
+  total when you type `tj` in quick-phrase mode. Details are in
+  [typestats/README.md](typestats/README.md) (Chinese).
+
+Install either file by copying it to
+
+```
+/sdcard/Android/data/org.fcitx.fcitx5.android/files/data/lua/imeapi/extensions/
+```
+
+then reload the Fcitx5 configuration (toolbar ⋮ → reload config, or
+swipe the app away and reopen it). No root, no extra app; everything
+stays on the phone.
 
 ## Development
 
