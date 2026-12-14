@@ -13,7 +13,7 @@
 https://item.taobao.com/item.htm?id=654321&spm=a1z0d.6639537.1997196601.3&scm=1007.40986.123456.0&utm_source=weixin
 ```
 
-这条尾巴——`spm`、`utm_*`、`fbclid`、`xsec_token` 之类——不是链接
+这条尾巴——`spm`、`utm_*`、`fbclid`、`vd_source` 之类——不是链接
 地址的一部分。它记录的是这个链接从哪儿分享出来的、经过了哪条
 广告或哪条帖子，很多时候还包括**是谁分享的**。你转发链接，就等于
 把这些也一并转发了。`link-cleaner` 干的事就是把尾巴剪掉：
@@ -111,8 +111,12 @@ removed psc (amazon tracking parameter)
   参数保留）
 - Bilibili：`spm_id_from`、`vd_source`、`share_*` 一家（多分 P
   视频的 `?p=` 保留）
-- 小红书：`xsec_token`、`xsec_source`、`share_id` 等
-- 微博、X/Twitter（`s`、`t`）、抖音（`u_code` 和设备标识；
+- 小红书：`share_id`、`apptime`、`app_platform`、`author_share`。
+  `xsec_token` 和 `xsec_source` 有意保留：它们相当于打开笔记的
+  通行证，删掉之后链接可能直接打不开。
+- 微博、X/Twitter（`s`、`t`、`a`、`cn`——只在 `x.com` /
+  `twitter.com` 上删；这么通用的名字在别的站点可能有正经含义）、
+  抖音（`u_code` 和设备标识；
   `sec_uid` 保留——在主页链接里它就是地址本身）
 
 **跳转包装会解开一层**：真实地址藏在查询参数里的那种——
@@ -138,6 +142,32 @@ Facebook 的 `l.facebook.com/l.php?u=`、Google 的
   处理。
 - **只解一层包装。** 包装里再套一层包装的，只解最外面一层，
   行为保持可预期。
+
+## Lua 版（安卓小企鹅输入法）
+
+如果你在安卓上用小企鹅输入法（Fcitx5），同样的思路可以塞进
+键盘里：链接在上屏的那一刻就清理好，不用事后补救。仓库里有
+两个小小的 Lua 扩展：
+
+- **`lua/linkclean.lua`**——链接净化，挂在 converter 上。上屏
+  文字里只要含链接，追踪参数会在文字落地之前被砍掉；整段分享
+  文案（「复制打开抖音……」那种）只保留里面的链接本身。短链
+  （`b23.tv`、`v.douyin.com`、`m.tb.cn`、`xhslink`）的来源信息
+  就藏在短码里，本地砍不掉，原样保留；小红书的 `xsec_token` /
+  `xsec_source` 和 Python 版规则一致，必须留——那是打开笔记的
+  通行证。
+- **`typestats/lua/typestats.lua`**——打字字数统计。数你上屏的
+  字数，在快速短语模式输入 `tj` 就能看今日和累计。细节见
+  [typestats/README.md](typestats/README.md)。
+
+安装：把文件放到
+
+```
+/sdcard/Android/data/org.fcitx.fcitx5.android/files/data/lua/imeapi/extensions/
+```
+
+然后重载小企鹅配置（工具栏三点 → 重载配置，或划掉后台重开）。
+不用 Root、不用装 App，数据全留在手机本地。
 
 ## 开发
 
