@@ -158,3 +158,35 @@ def test_multiple_arguments(capsys):
     out, _ = capsys.readouterr()
     assert out.strip().split("\n") == ["https://a.example/",
                                         "https://b.example/?id=1"]
+
+
+def test_fullwidth_characters_in_ascii_link_are_data():
+    # The scheme is ASCII, so full-width characters later in the link
+    # are a search term, not IME-typed ASCII: they must survive
+    # byte-for-byte while the tracker still goes.
+    r = clean_text("https://example.com/search?q=ｈｅｌｌｏ&utm_source=x")
+    assert r.text == "https://example.com/search?q=ｈｅｌｌｏ"
+    r = clean_text("搜 https://example.com/search?q=ｈｅｌｌｏ"
+                   "&utm_source=x 好")
+    assert r.text == "搜 https://example.com/search?q=ｈｅｌｌｏ 好"
+
+
+def test_unicode_dot_host_inside_prose():
+    r = clean_text("看 https://www。bilibili。com/video/BV?p=2"
+                   "&vd_source=abc 好")
+    assert r.text == "看 https://www。bilibili。com/video/BV?p=2 好"
+    # A sentence full stop after a plain host still ends the link.
+    r = clean_text("看https://example.com。下一句")
+    assert r.text == "看https://example.com。下一句"
+
+
+def test_schemeless_trailing_dot_host():
+    r = clean_text("www.bilibili.com./video/BV?p=2&vd_source=abc")
+    assert r.text == "www.bilibili.com./video/BV?p=2"
+
+
+def test_cli_explain_says_when_nothing_to_remove(capsys):
+    assert main(["--explain", "https://example.com/?id=1"]) == 0
+    out, err = capsys.readouterr()
+    assert out.strip() == "https://example.com/?id=1"
+    assert "nothing to remove" in err and "没有可删除的内容" in err
