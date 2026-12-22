@@ -33,7 +33,7 @@ _URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 # inside prose, schemeless words are too easily filenames or version
 # numbers to risk rewriting them.
 _SCHEMELESS_RE = re.compile(
-    r"^(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d+)?(?:[/?#]\S*)?$")
+    r"^(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\.?(?::\d+)?(?:[/?#]\S*)?$")
 
 # Punctuation that chat apps and sentences glue onto the end of a URL.
 # Closers are only stripped when unbalanced (a URL may legitimately
@@ -70,6 +70,26 @@ class TextResult:
     looks_like_url: bool = False  # URL-ish but unparseable: warn
 
 
+def _core_for_clean(core: str, original: str) -> str:
+    """Pick the string to hand to the cleaner for one found link.
+
+    ``core`` comes from the full-width-folded probe. If the link as
+    pasted already starts with an ASCII scheme (or is an ASCII bare
+    domain), the original is cleaned instead: full-width characters
+    later in such a link are data -- a search term, say -- and
+    folding them would rewrite a parameter we promised to keep
+    byte-for-byte. Only a link that is full-width from the scheme
+    onwards is treated as an IME-typed ASCII link and folded whole.
+    Host and parameter-name matching fold full-width either way, so
+    a full-width host or tracker name is still recognised.
+    """
+    if re.match(r"https?://", original, re.IGNORECASE):
+        return original
+    if _SCHEMELESS_RE.match(original):
+        return original
+    return core
+
+
 def _clean_schemeless(token: str) -> Result:
     """Clean a bare-domain token by lending it a scheme temporarily."""
     result = clean("https://" + token)
@@ -90,10 +110,12 @@ def clean_text(line: str) -> TextResult:
             and (re.match(r"https?://", core, re.IGNORECASE)
                  or _SCHEMELESS_RE.match(core))):
         result = None
+        orig_core = line.strip()[:len(core)]
+        to_clean = _core_for_clean(core, orig_core)
         if re.match(r"https?://", core, re.IGNORECASE):
-            result = clean(core)
+            result = clean(to_clean)
         elif _SCHEMELESS_RE.match(core):
-            result = _clean_schemeless(core)
+            result = _clean_schemeless(to_clean)
         if result is not None and result.is_url:
             lead_len = len(line) - len(line.lstrip())
             lead = line[:lead_len]
@@ -121,12 +143,30 @@ def clean_text(line: str) -> TextResult:
         # and the sentence continues. (Indices align with the probe.)
         orig_match = line[match.start():match.end()]
         cut = len(raw)
+        # The authority runs from after "://" to the first / ? #.
+        # An ideographic full stop inside it, between label
+        # characters, is a dot lookalike in the hostname
+        # (www。bilibili。com), not the end of the sentence.
+        auth_start = raw.find("://") + 3
+        auth_end = len(raw)
+        for sep in "/?#":
+            idx = raw.find(sep, auth_start)
+            if idx != -1:
+                auth_end = min(auth_end, idx)
         for idx, ch in enumerate(orig_match):
-            if ch in _TERMINATORS:
-                cut = idx
-                break
+            if ch not in _TERMINATORS:
+                continue
+            if (ch == "。" and auth_start < idx < auth_end
+                    and orig_match[idx - 1].isascii()
+                    and orig_match[idx - 1].isalnum()
+                    and idx + 1 < len(orig_match)
+                    and orig_match[idx + 1].isascii()
+                    and orig_match[idx + 1].isalnum()):
+                continue
+            cut = idx
+            break
         core, tail = split_trailing_punct(raw[:cut])
-        result = clean(core)
+        result = clean(_core_for_clean(core, orig_match[:len(core)]))
         if not result.is_url:
             continue
         out.append(line[pos:match.start()])
