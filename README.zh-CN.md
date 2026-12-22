@@ -96,8 +96,9 @@ removed psc (amazon tracking parameter)
 **所有网站上都删：**
 
 - `utm_*` 活动标签（`utm_source`、`utm_medium` 等）
-- 广告点击标识：`fbclid`（Facebook）、`gclid` / `dclid`（Google）、
-  `msclkid`（微软）、`yclid`、`twclid`、`li_fat_id`
+- 广告点击标识：`fbclid`（Facebook）、`gclid` / `gbraid` / `wbraid` /
+  `dclid`（Google）、`msclkid`（微软）、`yclid`、`twclid`、
+  `ttclid`、`li_fat_id`
 - Instagram 分享标识（`igshid`、`igsh`）、Mailchimp 和 HubSpot 的
   邮件点击标识，以及其它一些已知的指纹型 token
 
