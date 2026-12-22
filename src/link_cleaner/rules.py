@@ -33,10 +33,12 @@ GLOBAL_PARAMS = {
     # it came from.
     "fbclid",    # Facebook
     "gclid",     # Google Ads
+    "gbraid", "wbraid",  # Google Ads (app / web-to-app variants)
     "dclid",     # DoubleClick
     "msclkid",   # Microsoft Advertising
     "yclid",     # Yandex
     "twclid",    # X / Twitter ads
+    "ttclid",    # TikTok ads
     "li_fat_id",  # LinkedIn
     "igshid",    # Instagram share sheet (older links)
     "igsh",      # Instagram share sheet (current links)
@@ -48,13 +50,20 @@ GLOBAL_PARAMS = {
     # Misc fingerprint / referral tokens seen in the wild.
     "rb_clickid",
     "guccounter", "guce_referrer", "guce_referrer_sig",  # Yahoo consent flow
+    # Matomo campaign parameters, by exact name. The pk_ / mtm_
+    # prefixes are *not* stripped wholesale: pk_id and friends are
+    # ordinary content identifiers on plenty of sites, and only the
+    # names Matomo actually defines are campaign tags.
+    "pk_campaign", "pk_kwd", "pk_keyword", "pk_source", "pk_medium",
+    "pk_content", "pk_cid", "pk_group", "pk_placement",
+    "mtm_campaign", "mtm_keyword", "mtm_source", "mtm_medium",
+    "mtm_content", "mtm_cid", "mtm_group", "mtm_placement",
 }
 
 #: Name prefixes removed on every site. Anything starting with one of
 #: these is a campaign tag by construction.
 GLOBAL_PREFIXES = (
     "utm_",   # any utm_* variant, including vendor-specific ones
-    "pk_",    # Matomo campaign parameters (pk_campaign, pk_kwd, ...)
 )
 
 # ---------------------------------------------------------------------------
@@ -135,8 +144,11 @@ AMAZON_DOMAINS = {
     "amazon.sg", "amazon.com.au", "amazon.ae", "amazon.sa",
     "amazon.com.tr", "amazon.co.za", "amazon.eg",
 }
+# smid is deliberately *not* listed: it names the seller whose offer
+# the page should show, so stripping it can silently change the price
+# and seller the recipient lands on. That is content, not tracking.
 AMAZON_PARAMS = {"ref", "ref_", "tag", "linkcode", "camp", "creative",
-                 "creativeasin", "ascsubtag", "psc", "smid"}
+                 "creativeasin", "ascsubtag", "psc"}
 
 # ---------------------------------------------------------------------------
 # 3. Redirect wrappers
