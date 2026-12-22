@@ -7,6 +7,47 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic
 Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-21
+
+### Fixed
+
+- Packaging metadata moved to the current SPDX license form
+  before setuptools drops the old table form in February 2027.
+- Host matching now follows the host a browser would actually open.
+  A backslash ends the authority, so
+  `https://evil.example\@www.amazon.com/...` is no longer read as
+  Amazon (its `ref` is content and stays), a real Bilibili host
+  written that way is recognised again, and backslash wrappers
+  unwrap. Percent-encoded hosts (`www%2ebilibili%2ecom`) and dot
+  lookalikes (`www。bilibili。com`) match the same rules as the plain
+  host, WeChat hands-off protection included. The link text itself
+  is still preserved as pasted.
+- Links no browser would open -- a port out of range or not numeric,
+  spaces in the host, empty host labels -- are now left alone with a
+  warning instead of being "cleaned" as if they were fine.
+- Redirect unwrapping validates the decoded target. A wrapper
+  pointing at a hostless, space- or newline-carrying "URL" is left
+  untouched rather than emitting a broken or multi-line link;
+  harmless spaces around a real target are trimmed.
+- `pk_*` is no longer stripped wholesale: `pk_id` and friends are
+  content identifiers on plenty of sites. Only the campaign names
+  Matomo actually defines (`pk_campaign`, `mtm_source`, ...) go.
+- Amazon `smid` stays: it names the seller whose offer the page
+  shows, so removing it could change the price and seller the
+  recipient lands on.
+- Full-width characters inside an otherwise ASCII link are data
+  (a search term, say) and are now kept byte-for-byte; only a link
+  that is full-width from the scheme onwards is folded to ASCII.
+- Empty query pairs no longer leave a dangling `?` or `&&` behind
+  after a removal, bare domains with a trailing-dot host
+  (`www.bilibili.com./video/...`) are recognised, and `--explain`
+  now says so when there is nothing to remove.
+
+### Added
+
+- Google `gbraid` / `wbraid` and TikTok `ttclid` click ids, and
+  Matomo `mtm_*` campaign names, join the global tracker list.
+
 ## [0.1.2] - 2026-12-14
 
 ### Changed
