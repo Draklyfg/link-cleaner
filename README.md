@@ -101,8 +101,9 @@ anything it was not asked to remove — see the guarantees below.
 **Everywhere:**
 
 - `utm_*` campaign tags (`utm_source`, `utm_medium`, ...)
-- Ad click ids: `fbclid` (Facebook), `gclid` / `dclid` (Google),
-  `msclkid` (Microsoft), `yclid`, `twclid`, `li_fat_id`
+- Ad click ids: `fbclid` (Facebook), `gclid` / `gbraid` / `wbraid` /
+  `dclid` (Google), `msclkid` (Microsoft), `yclid`, `twclid`,
+  `ttclid`, `li_fat_id`
 - Instagram share ids (`igshid`, `igsh`), Mailchimp and HubSpot email
   click ids, and a handful of other known fingerprint tokens
 
