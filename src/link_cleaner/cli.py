@@ -38,8 +38,13 @@ def _process(line: str, explain: bool, *, single: bool) -> str:
     result = clean_text(line)
     if result.found_url:
         if explain:
+            reported = any(r.removed or r.unwrapped_from
+                           for r in result.results)
             for r in result.results:
                 _report(r)
+            if not reported:
+                print("nothing to remove（没有可删除的内容）",
+                      file=sys.stderr)
     elif single:
         print("warning: no link found here, printed unchanged — "
               "paste a full link, e.g. one starting with https://"
